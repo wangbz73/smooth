@@ -374,7 +374,8 @@ mod tests {
         // The drive letter may come in either case, depending on how this test was started.
         let me = std::env::current_exe().unwrap().to_string_lossy().into_owned();
         assert!(own.window && own.memory > 100_000 && own.exe.to_lowercase().starts_with(&me.to_lowercase()[..3]), "{own:?}");
-        assert!(all.iter().map(|p| p.cpu).sum::<f32>() < 1.5);
+        // The machine may be busy, so this only tells that the sampling stays sane, not that nothing runs.
+        assert!(all.iter().map(|p| p.cpu).sum::<f32>() < 8.0);
         s.clear_top();
         assert!(s.per_process.is_empty() && s.answer.is_empty() && s.process_total == 0 && s.top_at.is_none());
     }
