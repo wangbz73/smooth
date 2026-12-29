@@ -254,6 +254,7 @@ Paired = Eşleştirildi
 Play through = Ses çıkışı
 Apps = Uygulamalar
 Nothing is playing = Şu anda bir şey çalmıyor
+System = Sistem
 System sounds = Sistem sesleri
 Unmute = Sesi aç
 Mute = Sesi kapat

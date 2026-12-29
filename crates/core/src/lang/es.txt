@@ -256,6 +256,7 @@ Paired = Emparejado
 Play through = Reproducir a través de
 Apps = Aplicaciones
 Nothing is playing = No se está reproduciendo nada
+System = Sistema
 System sounds = Sonidos del sistema
 Unmute = Activar sonido
 Mute = Silenciar

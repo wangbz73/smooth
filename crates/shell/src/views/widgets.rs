@@ -38,6 +38,7 @@ pub fn size(st: &State, ctx: Ctx, w: &What) -> (f32, f32) {
             (n.min(most) as f32 * 236.0 + 20.0, (n.div_ceil(most) as f32 * 176.0 + 20.0 + keys).min(max))
         }
         What::Widget(i) => match i {
+            Island::System => (340.0, (PAD * 2.0 + 34.0 + 92.0 + 12.0 + 100.0 + 8.0 + 44.0 + 12.0 + st.stats.disks.len().max(1) as f32 * 44.0).min(max)),
             Island::Memory | Island::Cpu => (340.0, PAD * 2.0 + 30.0 + 92.0 + 34.0 + TOP as f32 * 38.0),
             Island::Gpu => (340.0, (PAD * 2.0 + 30.0 + 92.0 + CARD + st.stats.gpus.len().saturating_sub(1) as f32 * LINE + 34.0 + TOP as f32 * 38.0).min(max)),
             Island::Network => (340.0, PAD * 2.0 + 30.0 + 150.0 + 66.0),
@@ -90,6 +91,60 @@ pub fn draw(ui: &mut Ui, w: &What) {
         _ => return,
     };
     match i {
+        Island::System => {
+            // Everything the machine does, in one panel instead of one per part.
+            let s = &st.stats;
+            let up = if s.uptime > 0 { tr("Up for {}").replace("{}", &span(s.uptime)) } else { String::new() };
+            meter_title(ui, &mut a, tr("System"), &up);
+            a.cut_top(4.0);
+            // CPU and memory side by side.
+            let cols = a.columns(2, 10.0);
+            let (mut l, mut m) = (cols[0], cols[1]);
+            lately(ui, &mut l, s.cpu, &st.cpu);
+            // Memory in half the width: a ring, and what it says beside it.
+            let r = m.cut_top(80.0);
+            ui.card(r);
+            let v = part(s.mem_used, s.mem_total.max(1));
+            let mut q = r.inset(12.0, 12.0);
+            let ring = q.cut_left(42.0);
+            ui.p.ring(ring.cx(), ring.cy(), 19.0, 5.0, v, load_color(&c, v), c.track);
+            q.cut_left(8.0);
+            ui.text(&percent(v), rect(q.x, q.y, q.w, 26.0), 20.0, 600, c.text);
+            ui.text(tr("Memory"), rect(q.x, q.bottom() - 16.0, q.w, 16.0), 11.5, 400, c.dim);
+            a.cut_top(92.0);
+            // The network, one chart for both ways.
+            a.cut_top(12.0);
+            let r = a.cut_top(100.0);
+            ui.card(r);
+            let peak = st.traffic.iter().flat_map(|t| [t.0, t.1]).fold(64.0 * 1024.0, f32::max);
+            for (k, col) in [(0, c.accent), (1, c.good)] {
+                let mut h: Vec<f32> = st.traffic.iter().map(|t| if k == 0 { t.0 } else { t.1 } / peak).collect();
+                while h.len() < 60 {
+                    h.insert(0, 0.0);
+                }
+                ui.p.chart(r.inset(12.0, 14.0), &h, 2.0, col, k == 0);
+            }
+            a.cut_top(8.0);
+            let row = a.cut_top(44.0);
+            for (r, (l, v, col)) in row.columns(2, 10.0).into_iter().zip([(tr("Download"), s.down, c.accent), (tr("Upload"), s.up, c.good)]) {
+                ui.card(r);
+                ui.p.circle(r.x + 17.0, r.y + 21.0, 4.0, col);
+                ui.text(l, rect(r.x + 28.0, r.y + 11.0, r.w - 34.0, 18.0), 12.0, 400, c.dim);
+                ui.text(&speed(&st.cfg.bar, v), rect(r.x + 14.0, r.y + 31.0, r.w - 20.0, 22.0), 15.0, 600, c.text);
+            }
+            a.cut_top(12.0);
+            // One line per drive.
+            for d in &s.disks {
+                let r = a.cut_top(44.0).inset(0.0, 4.0);
+                ui.card(r);
+                let mut q = r.inset(12.0, 8.0);
+                let name = d.name();
+                ui.right(&tr("{} free").replace("{}", &bytes(d.free)), q.cut_right(110.0), 12.0, 400, c.dim);
+                ui.text(&name, q.cut_top(14.0), 12.0, 600, c.text);
+                level(ui, rect(q.x, q.bottom() - 7.0, q.w, 6.0), 1.0 - part(d.free, d.total));
+                ui.spot(r, &name, 16.0, Act::Url(format!("{}:\\", d.letter)));
+            }
+        }
         Island::Memory => {
             let s = &st.stats;
             meter_title(ui, &mut a, tr("Memory"), &format!("{} / {}", bytes(s.mem_used), bytes(s.mem_total)));

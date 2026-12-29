@@ -914,8 +914,8 @@ impl App {
                     Some(What::Widget(i)) => Some(*i),
                     _ => None,
                 };
-                let (disk, gpu) = (self.shows(|i| i == Island::Disk), self.shows(|i| i == Island::Gpu));
-                let (disks, card) = (widget == Some(Island::Disk), widget == Some(Island::Gpu));
+                let (disk, gpu) = (self.shows(|i| i == Island::Disk || i == Island::System), self.shows(|i| i == Island::Gpu));
+                let (disks, card) = (widget == Some(Island::Disk) || widget == Some(Island::System), widget == Some(Island::Gpu));
                 let ask = stats::Ask {
                     disks: disks || disk,
                     disk_activity: disks || disk && self.st.cfg.bar.disk == DiskShows::Activity,
@@ -1300,7 +1300,7 @@ impl App {
         }
         if code == FLASH {
             if h != self.st.active && self.st.attention.insert(h) {
-                self.dirty |= topic::APPS;
+                self.dirty |= topic::APPS | topic::ICONS;
                 if let Some(id) = self.st.owner.get(&h).cloned() {
                     self.poke(&self.st.icon_of(&id, h), Poke::Hop(LEAP));
                     self.flashes(id);
@@ -1314,7 +1314,7 @@ impl App {
             let full = wins::fullscreen(wins::foreground());
             for s in self.screens.iter().filter(|s| full != Some(s.m.id)) {
                 // A tray app's own popup must be free to appear over Quick settings.
-                if !self.tray_menu.as_ref().is_some_and(|menu| menu.input == s.input) {
+                if self.tray_menu.as_ref().is_none_or(|menu| menu.input != s.input) {
                     s.raise();
                 }
             }
@@ -2501,7 +2501,9 @@ impl App {
         let level = [st.volume_until, st.light.map(|l| l.1)].into_iter().flatten().any(|t| t > now);
         let toast = st.cfg.alerts.card == Corner::Off && st.toast.as_ref().is_some_and(|t| t.until > now);
         let told = st.tells(monitor) && (code || toast);
-        level || (!full || st.cfg.alerts.over_full) && told || !full && (shot || song || typing)
+        // Something that takes a while: the pill stays out for it, alone if it must.
+        let busy = st.timer.is_some() || !st.busy_agents().is_empty();
+        level || busy && (!full || st.cfg.alerts.over_full) || (!full || st.cfg.alerts.over_full) && told || !full && (shot || song || typing)
     }
     /// Where the pointer is on the desktop, or where a finger was a moment ago. Automatic checks only pretend to have one.
     pub fn pointer(&self) -> (i32, i32) {

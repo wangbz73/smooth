@@ -18,7 +18,7 @@ use smooth_platform::stats::{Disk, Gpu};
 use smooth_platform::tray::Pace;
 
 pub const H: f32 = 40.0;
-pub const PILL_H: f32 = 46.0;
+pub const PILL_H: f32 = 38.0;
 pub const SLOT: f32 = 42.0;
 /// The sprite of the mark, among those of the apps, and the picture for it among the chosen ones.
 pub const START: &str = "start:";
@@ -200,6 +200,10 @@ pub fn offered(st: &State) -> Option<u64> {
 fn detail(st: &State, i: Island, monitor: isize) -> String {
     let s = &st.stats;
     match i {
+        Island::System => {
+            let ram = percent(part(s.mem_used, s.mem_total.max(1)));
+            format!("CPU {}, RAM {}, {} {}", percent(s.cpu), ram, tr("Download"), speed(&st.cfg.bar, s.down))
+        }
         Island::Memory if s.mem_total > 0 => format!("{}, {}", percent(part(s.mem_used, s.mem_total)), bytes(s.mem_used)),
         Island::Cpu => percent(s.cpu),
         Island::Gpu => match gpu(st) {
@@ -252,6 +256,7 @@ fn whole(st: &State, i: Island, monitor: isize) -> Option<(String, Act)> {
             Pill::Media => (st.track.as_ref().map(|t| format!("{} – {}", t.title, t.artist))?, Act::Toggle(if st.cfg.pill.player { What::Player } else { What::Home })),
             _ => (tr("Home").to_string(), Act::Toggle(What::Home)),
         }),
+        Island::System => w("System"),
         Island::Memory => w("Memory"),
         Island::Cpu => w("Processor"),
         Island::Gpu => w("Graphics card"),
@@ -711,10 +716,11 @@ fn island(f: &mut Flow, st: &State, ctx: Ctx, i: Island) {
                     return f.text(&date, 13.0, 400, c.dim);
                 }
                 if st.cfg.status.two_lines && !date.is_empty() {
-                    let w = f.wide(&date, 11.0, 400).max(f.wide(&time, 12.5, 600)).max(f.wide(&like, 12.5, 600)).ceil() + 1.0;
+                    let (top, bottom) = st.bar_date_lines();
+                    let w = f.wide(&bottom, 11.0, 400).max(f.wide(&top, 12.0, 600)).max(f.wide(&like, 12.0, 600)).ceil() + 1.0;
                     return f.add(w, |ui, r| {
-                        ui.center(&time, rect(r.x, r.cy() - 16.0, r.w, 17.0), 12.5, 600, c.text);
-                        ui.center(&date, rect(r.x, r.cy() + 1.0, r.w, 14.0), 11.0, 400, c.dim);
+                        ui.center(&top, rect(r.x, r.cy() - 15.0, r.w, 16.0), 12.0, 600, c.text);
+                        ui.center(&bottom, rect(r.x, r.cy() + 1.0, r.w, 14.0), 11.0, 400, c.dim);
                     });
                 }
                 if !date.is_empty() {
@@ -742,6 +748,22 @@ fn island(f: &mut Flow, st: &State, ctx: Ctx, i: Island) {
     };
     f.gap(before);
     match i {
+        Island::System => {
+            // CPU, memory and what comes in, together in one island.
+            let ram = part(st.stats.mem_used, st.stats.mem_total.max(1));
+            if form != Meters::Full {
+                let says = format!("{} · {}", percent(st.stats.cpu), percent(ram));
+                short(f, form, g::CPU, st.stats.cpu, &says, &percent(1.0));
+            } else {
+                f.add(17.0, |ui, r| sign(ui, g::CPU, r, 15.0, c.dim));
+                f.gap(7.0);
+                f.sized(&percent(st.stats.cpu), &percent(1.0), 13.0, 600, c.text);
+                f.gap(6.0);
+                f.sized(&percent(ram), &percent(1.0), 13.0, 600, c.text);
+                f.gap(6.0);
+                f.sized(&speed(&st.cfg.bar, st.stats.down), &wide_speed(&st.cfg.bar), 12.5, 400, c.dim);
+            }
+        }
         Island::Memory => filled(f, form, g::MEMORY, st.stats.mem_used, st.stats.mem_total),
         Island::Cpu => busy(f, form, g::CPU, Some(st.stats.cpu), &st.cpu),
         Island::Gpu => match gpu(st) {
@@ -966,10 +988,10 @@ fn place(r: Rect, icon: f32, edge: Edge) -> Rect {
 /// of the edge.
 fn mark(r: Rect, edge: Edge, from: f32, len: f32) -> Rect {
     match edge {
-        Edge::Bottom => rect(from, r.bottom() - 6.0, len, 3.4),
-        Edge::Top => rect(from, r.y + 2.6, len, 3.4),
-        Edge::Left => rect(r.x + 2.6, from, 3.4, len),
-        Edge::Right => rect(r.right() - 6.0, from, 3.4, len),
+        Edge::Bottom => rect(from, r.bottom() - 4.0, len, 3.4),
+        Edge::Top => rect(from, r.y + 0.6, len, 3.4),
+        Edge::Left => rect(r.x + 0.6, from, 3.4, len),
+        Edge::Right => rect(r.right() - 4.0, from, 3.4, len),
     }
 }
 

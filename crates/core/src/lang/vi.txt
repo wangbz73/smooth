@@ -254,6 +254,7 @@ Paired = Đã ghép nối
 Play through = Phát qua
 Apps = Ứng dụng
 Nothing is playing = Không có gì đang phát
+System = Hệ thống
 System sounds = Âm thanh hệ thống
 Unmute = Bật tiếng
 Mute = Tắt tiếng

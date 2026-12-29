@@ -63,7 +63,7 @@ impl GlassStyle {
             Ok(nine)
         };
         let shadow = if strength > 0.0 { Some(make()?) } else { None };
-        let drop = (reach * 0.18).round();
+        let drop = (reach * 0.26).round();
         Ok(GlassStyle { backdrop, shadow, shadow_reach: reach, shadow_drop: (way.0 * drop, way.1 * drop) })
     }
 }
@@ -78,8 +78,8 @@ fn shadow_pixels(n: u32, reach: f32, corner: f32, strength: f32) -> Vec<u8> {
             let (qx, qy) = (px - edge + corner, py - edge + corner);
             let d = qx.max(0.0).hypot(qy.max(0.0)) + qx.max(qy).min(0.0) - corner;
             // A wide soft fall-off plus a tight contact shadow.
-            let soft = (1.0 - (d / reach + 0.12).clamp(0.0, 1.0)).powi(3) * 0.62;
-            let tight = (1.0 - (d / (reach * 0.22)).clamp(0.0, 1.0)).powi(2) * 0.30;
+            let soft = (1.0 - (d / reach + 0.05).clamp(0.0, 1.0)).powf(2.6) * 0.50;
+            let tight = (1.0 - (d / (reach * 0.18)).clamp(0.0, 1.0)).powi(2) * 0.22;
             let a = ((soft + tight) * strength).clamp(0.0, 1.0);
             out.extend_from_slice(&[0, 0, 0, (a * 255.0).round() as u8]);
         }

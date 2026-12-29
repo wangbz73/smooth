@@ -203,6 +203,7 @@ pub enum Island {
     Status,
     Pill,
     Apps,
+    System,
     Memory,
     Cpu,
     Gpu,
@@ -222,6 +223,7 @@ impl Island {
         Island::Status,
         Island::Pill,
         Island::Apps,
+        Island::System,
         Island::Memory,
         Island::Cpu,
         Island::Gpu,
@@ -237,7 +239,7 @@ impl Island {
     ];
     /// Those that measure the computer.
     pub fn meter(self) -> bool {
-        matches!(self, Island::Memory | Island::Cpu | Island::Gpu | Island::Disk | Island::Network)
+        matches!(self, Island::System | Island::Memory | Island::Cpu | Island::Gpu | Island::Disk | Island::Network)
     }
     /// The pill, the apps and the clock are the bar itself; the rest can be switched off.
     pub fn fixed(self) -> bool {
@@ -1079,7 +1081,7 @@ impl Default for Bar {
         use Island::*;
         Self {
             edge: Edge::Bottom,
-            order: vec![Disk, Memory, Cpu, Status, Pill, Apps, Ai],
+            order: vec![System, Status, Pill, Apps],
             left: vec![],
             right: vec![],
             locked: false,
@@ -1087,10 +1089,10 @@ impl Default for Bar {
             screens: BTreeMap::new(),
             apps_on: AppsOn::Everywhere,
             floating_panels: false,
-            hide: Hide::Never,
+            hide: Hide::Always,
             edge_glow: true,
             line: false,
-            reserve_space: true,
+            reserve_space: false,
             distance: 8.0,
             backing: Backing::Off,
             icon_size: 26.0,
@@ -1140,17 +1142,7 @@ impl Default for QuickCfg {
 }
 impl Default for Status {
     fn default() -> Self {
-        Self {
-            seconds: false,
-            date: DateShows::Day,
-            two_lines: false,
-            calendar: false,
-            hidden: vec![],
-            battery_percent: Percentage::Always,
-            devices: false,
-            keyboard: Shows::Auto,
-            keyboard_pill: true,
-        }
+        Self { seconds: false, date: DateShows::Full, two_lines: true, calendar: true, hidden: vec![], battery_percent: Percentage::Always, devices: false, keyboard: Shows::Auto, keyboard_pill: true }
     }
 }
 impl Default for PillCfg {
@@ -1652,17 +1644,17 @@ mod tests {
         b.put(Github, Some(Zone::Middle));
         b.toggle_tray_pin("app:chat:1");
         b.arrange(Layout::Windows);
-        assert_eq!((&b.left[..], &b.order[..], &b.right[..]), (&[Apps][..], &[Pill][..], &[Disk, Memory, Cpu, Ai, Github, Tray, Status, ShowDesktop][..]));
+        assert_eq!((&b.left[..], &b.order[..], &b.right[..]), (&[Apps][..], &[Pill][..], &[System, Github, Tray, Status, ShowDesktop][..]));
         // Choosing it again leaves alone what was moved since.
         b.right.swap(0, 1);
         b.arrange(Layout::Windows);
-        assert_eq!((b.layout(), b.right[0]), (Some(Layout::Windows), Memory));
+        assert_eq!((b.layout(), b.right[0]), (Some(Layout::Windows), Github));
         b.arrange(Layout::Middle);
-        assert_eq!((&b.left[..], &b.order[..], &b.right[..]), (&[][..], &[Memory, Disk, Cpu, Github, Tray, Status, Pill, Apps, Ai][..], &[ShowDesktop][..]));
+        assert_eq!((&b.left[..], &b.order[..], &b.right[..]), (&[][..], &[Github, System, Tray, Status, Pill, Apps][..], &[ShowDesktop][..]));
         b.put(Status, Some(Zone::Right));
         assert_eq!(b.layout(), None);
         b.reset_layout();
-        assert_eq!((&b.left[..], &b.order[..], &b.right[..]), (&[][..], &[Disk, Memory, Cpu, Tray, Status, Pill, Apps, Ai][..], &[][..]));
+        assert_eq!((&b.left[..], &b.order[..], &b.right[..]), (&[][..], &[System, Tray, Status, Pill, Apps][..], &[][..]));
     }
     #[test]
     fn a_bar_on_some_screens() {

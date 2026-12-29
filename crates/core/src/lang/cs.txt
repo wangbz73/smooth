@@ -249,6 +249,7 @@ Paired = Spárované
 Play through = Přehrávat přes
 Apps = Aplikace
 Nothing is playing = Nic nehraje
+System = Systém
 System sounds = Systémové zvuky
 Unmute = Zrušit ztlumení
 Mute = Ztlumit

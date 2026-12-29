@@ -250,6 +250,7 @@ Paired = Сопряжено
 Play through = Вывод звука
 Apps = Приложения
 Nothing is playing = Ничего не воспроизводится
+System = Система
 System sounds = Системные звуки
 Unmute = Включить звук
 Mute = Выключить звук

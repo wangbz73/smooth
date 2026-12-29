@@ -250,6 +250,7 @@ Paired = Associé
 Play through = Sortie audio
 Apps = Applications
 Nothing is playing = Aucune lecture
+System = Système
 System sounds = Sons système
 Unmute = Rétablir le son
 Mute = Couper le son

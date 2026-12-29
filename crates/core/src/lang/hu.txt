@@ -251,6 +251,7 @@ Paired = Párosítva
 Play through = Lejátszás itt:
 Apps = Alkalmazások
 Nothing is playing = Semmi nem játszik
+System = Rendszer
 System sounds = Rendszerhangok
 Unmute = Némítás feloldása
 Mute = Némítás

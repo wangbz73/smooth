@@ -251,6 +251,7 @@ Paired = 페어링됨
 Play through = 재생 장치
 Apps = 앱
 Nothing is playing = 재생 중인 항목 없음
+System = 시스템
 System sounds = 시스템 소리
 Unmute = 음소거 해제
 Mute = 음소거

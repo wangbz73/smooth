@@ -248,6 +248,7 @@ Paired = Sparowane
 Play through = Odtwarzaj przez
 Apps = Aplikacje
 Nothing is playing = Nic nie gra
+System = System
 System sounds = Dźwięki systemowe
 Unmute = Wyłącz wyciszenie
 Mute = Wycisz

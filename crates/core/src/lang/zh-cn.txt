@@ -252,6 +252,7 @@ Paired = 已配对
 Play through = 播放设备
 Apps = 应用
 Nothing is playing = 暂无播放内容
+System = 系统
 System sounds = 系统声音
 Unmute = 取消静音
 Mute = 静音

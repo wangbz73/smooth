@@ -248,6 +248,7 @@ Paired = Associato
 Play through = Riproduci tramite
 Apps = App
 Nothing is playing = Nulla in riproduzione
+System = Sistema
 System sounds = Suoni di sistema
 Unmute = Riattiva audio
 Mute = Disattiva audio

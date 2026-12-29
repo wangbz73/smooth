@@ -1003,9 +1003,24 @@ impl State {
         match how {
             DateShows::Day => format!("{d} {}", day.d),
             DateShows::Windows => os::util::short_date(day),
+            // The whole of the date, and what the lunar calendar calls that day. Only Chinese names the lunar days.
+            DateShows::Full if smooth_core::i18n::language_code().starts_with("zh") => {
+                let lunar = smooth_core::lunar::of(day).map_or(String::new(), |l| format!(" 农历{}", l.name()));
+                format!("{}年{}月{}日 {d}{}", day.y, day.m, day.d, lunar)
+            }
             DateShows::Full => format!("{d} {}", os::util::short_date(day)),
             DateShows::Off => String::new(),
         }
+    }
+    /// Today as the clock in two lines shows it: the time and the day of the week above, the date and what the lunar
+    /// calendar calls that day below.
+    pub fn bar_date_lines(&self) -> (String, String) {
+        let day = self.today();
+        let week = smooth_core::i18n::weekday_short(day.weekday());
+        let top = format!("{} {}", self.bar_clock(self.now), week.trim_end_matches('.'));
+        let lunar = |pre: &str| smooth_core::lunar::of(day).map_or(String::new(), |l| format!("{pre}{}", l.name()));
+        let bottom = if smooth_core::i18n::language_code().starts_with("zh") { format!("{}{}", os::util::short_date(day), lunar(" ")) } else { os::util::short_date(day) };
+        (top, bottom)
     }
     pub fn draft(&self, f: Field) -> &str {
         self.drafts.get(&f).map_or("", |t| t.text.as_str())
@@ -1158,13 +1173,32 @@ impl State {
         if let Some(d) = self.tray_drag.as_ref().filter(|d| d.to != TrayDrop::Keep) {
             d.pins(bar.to_mut());
         }
-        let of = |key: &String| (0..self.tray.len()).filter(|i| self.tray[*i].available() && self.tray[*i].pin_key == *key).collect::<Vec<_>>();
-        bar.tray_pins.iter().flat_map(of).collect()
+        bar.tray_pins.iter().flat_map(|k| self.tray_of(k)).collect()
+    }
+    /// The tray icons one pin asks for. A pin keeps the number the icon had when it was pinned, but
+    /// programs re-make their icons and Windows numbers the new one differently — the program behind it
+    /// still tells them apart.
+    fn tray_of(&self, key: &str) -> Vec<usize> {
+        let at = |k: &str| (0..self.tray.len()).filter(|i| self.tray[*i].available() && self.tray[*i].pin_key == k).collect::<Vec<_>>();
+        let exact = at(key);
+        if !exact.is_empty() || !key.starts_with("app:") {
+            return exact;
+        }
+        let Some(stem) = key.split(':').nth(1).filter(|s| !s.is_empty()) else { return exact };
+        let prefix = format!("app:{stem}:");
+        (0..self.tray.len()).filter(|i| self.tray[*i].available() && self.tray[*i].pin_key.starts_with(&prefix)).collect()
+    }
+    /// Whether a tray icon was told to stay away — by the number it has now, or by the pin of the same program.
+    fn tray_hidden(&self, key: &str) -> bool {
+        fn program(k: &str) -> Option<&str> {
+            k.split(':').nth(1)
+        }
+        self.cfg.bar.tray_hidden.iter().any(|h| h == key || program(h).is_some() && program(h) == program(key))
     }
     /// All tray icons somebody wants to see, in their order for the panels.
     pub fn tray_icons(&self) -> Vec<usize> {
         let bar = &self.cfg.bar;
-        let mut all: Vec<usize> = (0..self.tray.len()).filter(|i| self.tray[*i].available() && !bar.tray_hidden.contains(&self.tray[*i].pin_key)).collect();
+        let mut all: Vec<usize> = (0..self.tray.len()).filter(|i| self.tray[*i].available() && !self.tray_hidden(&self.tray[*i].pin_key)).collect();
         all.sort_by_key(|i| bar.tray_order.iter().position(|k| *k == self.tray[*i].pin_key).unwrap_or(usize::MAX));
         if let Some(TrayDrag { key, to: TrayDrop::Among(there), .. }) = &self.tray_drag {
             let at = |k: &String| all.iter().position(|i| self.tray[*i].pin_key == *k);
@@ -1363,6 +1397,19 @@ impl State {
         };
         t.windows.iter().any(|w| self.attention.contains(w)) || self.agents.iter().flatten().any(|a| a.phase.waits() && here(a))
     }
+    /// What a tray icon says about its app: how many one of its windows counts as unread in the title, and whether one asks to be seen.
+    pub fn tray_unread(&self, i: usize) -> Option<(usize, bool)> {
+        let pid = os::tray::owner_pid(&self.tray[i]);
+        let wins = || self.wins.iter().filter(move |w| w.pid == pid);
+        let unread = wins().find_map(|w| {
+            let t = w.title.trim_end();
+            let inner = t.strip_suffix(')')?;
+            let at = inner.rfind('(')?;
+            inner[at + 1..].parse::<usize>().ok()
+        });
+        let asks = wins().any(|w| self.attention.contains(&w.hwnd));
+        (unread.is_some() || asks).then(|| (unread.unwrap_or(0), asks))
+    }
     /// The first event starting within the hour, own ones included.
     fn next_event(&self) -> Option<(i64, &str)> {
         let events = self.events.iter().filter(|e| !e.all_day).map(|e| (e.start, e.title.as_str()));
@@ -1522,11 +1569,11 @@ pub mod tests {
         st.displays = vec![display(1, "desk"), display(2, "tv")];
         st.cfg.bar.on_screen("tv", |s| (s.hide, s.without) = (Some(Hide::Always), vec![Island::Status]));
         st.only = Some("tv".into());
-        assert_eq!((st.hide_on(1), st.hide_on(2), st.only().map(|d| d.monitor)), (Hide::Never, Hide::Always, Some(2)));
-        assert_eq!((st.islands_on(1).count(), st.islands_on(2).count()), (7, 6));
+        assert_eq!((st.hide_on(1), st.hide_on(2), st.only().map(|d| d.monitor)), (Hide::Always, Hide::Always, Some(2)));
+        assert_eq!((st.islands_on(1).count(), st.islands_on(2).count()), (4, 3));
         // Alone, a screen without a clock would be the only one there is.
         st.displays.remove(0);
-        assert_eq!((st.hide_on(2), st.islands_on(2).count(), st.only()), (Hide::Never, 7, None));
+        assert_eq!((st.hide_on(2), st.islands_on(2).count(), st.only()), (Hide::Always, 4, None));
     }
     #[test]
     fn the_calendar_turns_by_what_it_shows() {

@@ -32,11 +32,12 @@ fn every_tray(st: &State) -> Vec<usize> {
 
 fn tray_label(st: &State, i: usize) -> String {
     let tip = &st.tray[i].tip;
-    if tip.is_empty() {
-        tr("App in the background").to_string()
-    } else {
-        tip.replace(['\r', '\n'], " ")
+    let mut says = if tip.is_empty() { tr("App in the background").to_string() } else { tip.replace(['\r', '\n'], " ") };
+    // What its windows count as unread, the way a messenger puts a number in the title.
+    if let Some((n, _)) = st.tray_unread(i) {
+        says = format!("{says} ({n})");
     }
+    says
 }
 
 pub(super) fn toggle_pin(key: String) -> Act {
@@ -54,6 +55,12 @@ pub(super) fn tray_icon(ui: &mut Ui, i: usize, q: Rect) {
         ui.p.fill(q.center(26.0, 26.0), 9.0, ui.c.track);
     } else {
         ui.picture(&IconRef::File(format!("tray:{i}")), q.center(16.0, 16.0));
+        // Somebody who asks to be seen, the way the old taskbar flashed for a messenger.
+        if let Some((n, asks)) = ui.st.tray_unread(i) {
+            if asks || n > 0 {
+                ui.p.fill(rect(q.right() - 6.0, q.bottom() - 6.0, 6.0, 6.0), 3.0, if asks { ui.c.warn } else { ui.c.accent });
+            }
+        }
     }
     let s = ui.spot(q, &tip, 11.0, Act::Tray(i));
     s.alt = Act::TrayMenu(i);
