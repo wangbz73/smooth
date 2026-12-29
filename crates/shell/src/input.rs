@@ -137,14 +137,13 @@ impl App {
                 self.touched = None;
                 self.moved(h, x, y)
             }
-            Ev::Leave(h) => {
-                // Automatic checks only pretend to have a pointer, so Windows says it is not here.
-                if matches!(self.grab, Grab::None) && !self.run.hands_off && !self.dropping {
-                    if let Some(n) = self.index(h) {
-                        self.point(n, None);
-                    }
+            // Automatic checks only pretend to have a pointer, so Windows says it is not here.
+            Ev::Leave(h) if matches!(self.grab, Grab::None) && !self.run.hands_off && !self.dropping => {
+                if let Some(n) = self.index(h) {
+                    self.point(n, None);
                 }
             }
+            Ev::Leave(_) => {}
             Ev::Press(h, b, x, y) => self.press(h, b, x, y),
             Ev::Release(h, b, x, y) => self.release(h, b, x, y),
             // Letting go ourselves also reports this, perhaps after the next press.
@@ -585,11 +584,8 @@ impl App {
             match reach(&self.st, mon, slot, &s.act) {
                 Some(Reach::Panel(w)) => self.open_soft(w, mon, r),
                 // The same button brings the windows back, so not a second time.
-                Some(Reach::Desktop) => {
-                    if !self.run.hands_off && self.st.wins.iter().any(|w| !w.minimized) && wins::behind_desktop().is_empty() {
-                        self.show_desktop();
-                    }
-                }
+                Some(Reach::Desktop) if !self.run.hands_off && self.st.wins.iter().any(|w| !w.minimized) && wins::behind_desktop().is_empty() => self.show_desktop(),
+                Some(Reach::Desktop) => {}
                 Some(Reach::Window(w)) => {
                     self.close(false);
                     if !self.run.hands_off {

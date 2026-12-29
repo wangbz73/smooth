@@ -327,11 +327,7 @@ pub fn start(post: Post<Sound>) -> Sender<Cmd> {
                         let _ = v.SetMasterVolumeLevelScalar(x.clamp(0.0, 1.0), std::ptr::null());
                         let _ = v.SetMute(x <= 0.001, std::ptr::null());
                     }
-                    Cmd::Chime => {
-                        if v.GetMute().is_ok_and(|m| !m.as_bool()) {
-                            chime();
-                        }
-                    }
+                    Cmd::Chime if v.GetMute().is_ok_and(|m| !m.as_bool()) => chime(),
                     Cmd::ToggleMute => {
                         let m = v.GetMute().is_ok_and(|m| m.as_bool());
                         let _ = v.SetMute(!m, std::ptr::null());

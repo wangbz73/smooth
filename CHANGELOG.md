@@ -3,9 +3,9 @@
 What is under a version here becomes the text of its release, and what the program shows before it updates. So it is written for
 those who use Smooth: what they will notice, in plain words.
 
-## 0.7.0
+## 0.1.0
 
-Not released yet. This is what is in so far; more is on its way.
+The first release of this fork: everything that 0.7.0 had in so far, with the defaults tuned the way I like them.
 
 ### New
 

@@ -31,7 +31,8 @@ pub fn fit(groups: &[Group], most: usize, known: &[&str]) -> Vec<Group> {
     let mut out: Vec<Group> = groups
         .iter()
         .map(|g| {
-            let fresh = g.jumps.iter().filter(|j| !j.label.is_empty() && !(g.title.is_empty() && known.iter().any(|k| k.to_lowercase() == j.label.to_lowercase())));
+            // Keep the jumps that have a label, and are not one the menu has already when the group has no title of its own.
+            let fresh = g.jumps.iter().filter(|j| !(j.label.is_empty() || g.title.is_empty() && known.iter().any(|k| k.to_lowercase() == j.label.to_lowercase())));
             let jumps: Vec<_> = fresh.take(left).cloned().collect();
             left -= jumps.len();
             Group { title: g.title.clone(), jumps }

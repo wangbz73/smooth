@@ -569,12 +569,11 @@ pub fn start(post: Post<Net>, changed: Post<()>) -> Sender<Cmd> {
                     net.asked.clear();
                     devices = true;
                 }
-                Cmd::Hotspot(on) => {
-                    if !hotspot::switch(on) {
-                        // There it says what is missing.
-                        crate::util::open(hotspot::PAGE);
-                    }
+                // A hotspot that cannot be switched opens the page, for there it says what is missing.
+                Cmd::Hotspot(on) if !hotspot::switch(on) => {
+                    crate::util::open(hotspot::PAGE);
                 }
+                Cmd::Hotspot(_) => {}
                 Cmd::Vpn(name, on) => {
                     net.dialing = Some((name.clone(), on));
                     let own = own.clone();
